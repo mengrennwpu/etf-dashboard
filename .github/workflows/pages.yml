@@ -1,0 +1,47 @@
+name: Update ETF dashboard
+on:
+  schedule:
+    - cron: '0 22 * * *'
+      timezone: Asia/Shanghai
+  workflow_dispatch:
+concurrency:
+  group: etf-pages
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/cache/restore@v4
+        with:
+          path: etf.sqlite3
+          key: etf-db-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: etf-db-v1-
+      - run: python -B -m unittest
+      - run: python -B app.py --sync
+      - run: python -B build_pages.py
+      - uses: actions/cache/save@v4
+        with:
+          path: etf.sqlite3
+          key: etf-db-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: pages
