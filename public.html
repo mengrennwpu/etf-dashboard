@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>国家队 ETF 份额跟踪</title>
+<style>{{styles}}</style>
+<script defer src="./overview.js"></script><script defer src="./public.js"></script></head>
+<body>
+<header><div><h1>国家队 ETF 份额跟踪</h1><p id="publication">正在加载公开数据…</p></div></header>
+<main>
+  <nav class="views" aria-label="看板页面"><button class="tab" type="button" id="overview-view">整体统计</button><button class="tab" type="button" id="detail-view">ETF 明细</button></nav>
+  <section class="panel overview">
+    <div class="overview-heading"><h2 id="view-title">整体统计</h2><div class="overview-controls">
+      <label>组合 <select id="public-scope"></select></label><label>数据日期 <select id="public-date"></select></label>
+    </div></div>
+    <div id="public-cards" class="cards"></div>
+    <section class="chart-panel" id="public-chart" aria-labelledby="trend-title">
+      <div class="overview-heading"><h2 id="trend-title">组合变动曲线</h2><div class="overview-controls">
+        <label>指标 <select id="trend-metric">
+          <option value="shares">组合总份额</option><option value="delta">每日份额变化</option>
+          <option value="flow">每日估算净申赎</option><option value="cumulative">累计估算净申赎</option>
+        </select></label>
+        <label>区间 <select id="trend-range"><option value="20">近20个交易日</option>
+          <option value="60">近60个交易日</option><option value="all">全部历史</option></select></label>
+      </div></div>
+      <p id="trend-note" class="trend-note"></p><canvas id="trend" role="img"></canvas>
+      <p id="trend-readout" class="trend-note" aria-live="polite"></p>
+    </section>
+    <div class="scroll" tabindex="0" aria-label="ETF 统计"><table id="public-table"></table></div>
+  </section>
+  <footer><p>估算净申赎采用参考站成交均价（VWAP）口径，份额变化无法归因于具体投资者。缺少数据时曲线断开，累计值从下一段有效数据重新起算。</p>
+    <p>份额优先采用交易所数据，缺项由参考站公开历史补齐。来源 <a href="{{sse}}">上交所</a> · <a href="{{szse}}">深交所</a> · <a href="{{reference_url}}">参考站</a></p></footer>
+  <noscript>请启用 JavaScript 查看历史数据和曲线。</noscript>
+</main>
+</body></html>

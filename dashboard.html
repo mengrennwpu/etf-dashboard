@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>国家队 ETF 份额跟踪</title>
+<style>
+:root{color-scheme:light;--ink:#18283a;--muted:#526578;--line:#dce5ec;--blue:#174d69;--paper:#fff;--back:#f1f5f8;--up:#ba2e39;--down:#09704e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--back);color:var(--ink);font:14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif}
+header{background:#12334a;color:white;padding:24px max(22px,calc((100vw - 1520px)/2));display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+h1{font-size:26px;margin:0 0 4px;letter-spacing:.04em}
+header p{margin:0;color:#c0d4e2;font-size:13px}
+header p strong{color:#fff;margin-right:12px}
+a{color:var(--blue)}
+header a{color:#d5ebf9}
+button,select,.upload{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,select:focus-visible,.upload:focus-within{outline:2px solid #3689ba;outline-offset:2px}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions button,.upload{padding:8px 12px;border:1px solid #9ab7ca;color:white;background:transparent;border-radius:5px}
+.actions button{background:#e1f1fa;color:#12334a;border-color:#e1f1fa;font-weight:700}
+.actions button:disabled{opacity:.55;cursor:wait}
+.upload input{position:absolute;width:1px;height:1px;opacity:0}
+main{max-width:1564px;margin:auto;padding:20px 22px 30px}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 16px}
+.card,.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px}
+.card{padding:12px 16px}
+.card span{display:block;color:var(--muted);font-size:13px}
+.card strong{font-size:24px;font-variant-numeric:tabular-nums}
+.card small{margin-left:6px;color:var(--muted)}
+.toolbar{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+.tab{text-decoration:none;padding:6px 10px;border-radius:4px;color:#344f63}
+.tab:hover{background:#edf4f8}
+.tab.active{background:var(--blue);color:white}
+.date{display:flex;align-items:center;gap:8px;color:var(--muted)}
+select{padding:5px 8px;background:white;border:1px solid var(--line);border-radius:4px;color:var(--ink)}
+.scroll{overflow:auto;max-height:69vh}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:13px}
+th,td{padding:6px 9px;border-bottom:1px solid #e8eef2;text-align:left}
+thead th{position:sticky;top:0;z-index:1;background:#e9f0f5;color:#2c4355;font-weight:700}
+th small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+tbody tr:hover:not(.total){background:#f5f9fc}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.code,.date-cell{font-variant-numeric:tabular-nums;color:#42596d}
+.fund{color:var(--ink);background:none;border:0;padding:0;font:inherit;text-align:left}
+.fund:hover{text-decoration:underline}
+.subtotal{background:#edf3f7;font-weight:700}
+.subtotal small{display:inline;margin-left:6px}
+.total{background:#dbe9f2;font-weight:700}
+.up{color:var(--up)}.down{color:var(--down)}.muted,footer{color:var(--muted)}
+.empty{padding:56px 22px;text-align:center}
+.empty h2{margin:0;font-size:20px}
+.status:empty{display:none}
+.status{margin:0 0 10px;padding:8px 12px;background:white;border:1px solid var(--line);border-radius:5px}
+footer{font-size:12px;margin-top:12px}
+footer p{margin:4px 0}
+dialog{width:min(680px,94vw);border:1px solid var(--line);border-radius:9px;color:var(--ink);padding:20px}
+dialog::backdrop{background:#12334a80}
+dialog h2{margin:0}
+dialog form{float:right}
+canvas{display:block;width:100%;height:220px}
+details ul{max-height:180px;overflow:auto;overflow-wrap:anywhere}
+@media(max-width:720px){main{padding:12px}.cards{grid-template-columns:repeat(2,1fr)}.card strong{font-size:20px}.tab{padding:5px 7px}}
+.views{gap:6px;margin-bottom:14px}
+.overview{padding:18px}
+.overview h2{font-size:18px;margin:0}
+.overview-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.overview-heading p,.trend-note{margin:4px 0;color:var(--muted);font-size:12px}
+.overview-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+.overview-controls label{display:flex;gap:6px;align-items:center}
+.coverage-note{font-size:13px;color:#70490c;background:#fff6df;border-radius:5px;padding:8px 12px}
+.chart-panel{border:1px solid var(--line);border-radius:7px;padding:14px;margin-bottom:15px}
+#trend{height:285px}
+#trend-readout{min-height:18px}
+.overview .scroll{margin-top:10px;max-height:none}
+.panel>.toolbar:empty{display:none}
+.panel>.toolbar:has(nav:empty):not(:has(form)){display:none}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>国家队 ETF 份额跟踪</h1><p><strong>{{mode}}</strong>{{meta}}</p></div>
+  <div class="actions">{{mode_link}}<label class="upload">导入 CSV<input type="file" id="csv" accept=".csv,text/csv"></label><button id="sync">立即更新</button></div>
+</header>
+<main>
+  <div class="status" id="status" role="status" aria-live="polite"></div>
+  {{views}}
+  {{cards}}
+  <section class="panel">
+    <div class="toolbar"><nav aria-label="指数专区">{{filters}}</nav>{{date}}</div>
+    {{sheet}}
+  </section>
+  <footer>
+    <p>份额变动反映 ETF 整体净申赎及可能的份额调整，无法识别申赎方。估算市值＝当日份额 × 同日收盘价。</p>
+    <p>比较窗口按已采集的交易日计，年初基准 {{baseline}}。同日成员或比较基准缺失时显示「—」。份额优先使用交易所数据，缺失历史由公开参考站补齐。来源 <a href="{{sse}}">上交所</a> · <a href="{{szse}}">深交所</a> · <a href="{{reference_url}}">参考站</a></p>
+  </footer>
+</main>
+<dialog id="history">
+  <form method="dialog"><button aria-label="关闭历史">关闭</button></form>
+  <h2 id="fund-name"></h2><p id="history-summary"></p><canvas id="chart" aria-label="历史份额走势"></canvas>
+</dialog>
+<script>
+const statusBox = document.getElementById("status");
+const syncButton = document.getElementById("sync");
+const csvInput = document.getElementById("csv");
+function showStatus(result) {
+  statusBox.textContent = result.message;
+  const errors = Object.entries(result.errors || {});
+  if (errors.length) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = "查看更新详情";
+    const list = document.createElement("ul");
+    errors.forEach(([key, message]) => {
+      const item = document.createElement("li");
+      item.textContent = key + " · " + message;
+      list.append(item);
+    });
+    details.append(summary, list);
+    statusBox.append(details);
+  }
+}
+const previous = sessionStorage.getItem("updateResult");
+if (previous) {
+  showStatus(JSON.parse(previous));
+  sessionStorage.removeItem("updateResult");
+}
+async function update(path, file, progress) {
+  syncButton.disabled = csvInput.disabled = true;
+  showStatus({message: progress});
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: {"Content-Type": file ? "text/csv" : "application/json"},
+      body: file || "{}",
+    });
+    const result = await response.json();
+    if (response.ok && result.count) {
+      sessionStorage.setItem("updateResult", JSON.stringify(result));
+      const next = new URL(location.href);
+      next.searchParams.delete("demo");
+      next.searchParams.delete("date");
+      location.href = next;
+      return;
+    }
+    showStatus(result);
+  } catch {
+    showStatus({message: "更新中断，请确认本地服务仍在运行后重试。"});
+  } finally {
+    syncButton.disabled = csvInput.disabled = false;
+    csvInput.value = "";
+  }
+}
+syncButton.addEventListener("click", () => update("/sync", null, "正在查询沪深交易所，完成后将显示结果…"));
+csvInput.addEventListener("change", () => {
+  if (csvInput.files[0]) update("/import", csvInput.files[0], "正在校验并导入 CSV…");
+});
+document.getElementById("date")?.addEventListener("change", event => event.target.form.submit());
+
+const dialog = document.getElementById("history");
+const chart = document.getElementById("chart");
+document.querySelectorAll(".fund").forEach(button => button.addEventListener("click", () => {
+  const history = JSON.parse(button.dataset.history);
+  document.getElementById("fund-name").textContent = button.textContent;
+  document.getElementById("history-summary").textContent = history.length
+    ? history[0][0] + " 至 " + history.at(-1)[0] + " · 最新 " + history.at(-1)[1].toFixed(2) + " 亿份"
+    : "当前日期暂无历史份额";
+  dialog.showModal();
+  chart.hidden = !history.length;
+  if (!history.length) return;
+  chart.width = chart.clientWidth * devicePixelRatio;
+  chart.height = chart.clientHeight * devicePixelRatio;
+  const context = chart.getContext("2d");
+  context.scale(devicePixelRatio, devicePixelRatio);
+  const width = chart.clientWidth, height = chart.clientHeight;
+  const values = history.map(entry => entry[1]);
+  const min = Math.min(...values), max = Math.max(...values);
+  const timestamps = history.map(entry => Date.parse(entry[0]));
+  const range = timestamps.at(-1) - timestamps[0];
+  context.font = "12px sans-serif";
+  context.fillStyle = "#526578";
+  context.strokeStyle = "#dce5ec";
+  context.lineWidth = 1;
+  [max, (max + min) / 2, min].forEach((value, index) => {
+    const y = 14 + index * (height - 36) / 2;
+    context.fillText(value.toFixed(2), 0, y + 4);
+    context.beginPath();
+    context.moveTo(68, y);
+    context.lineTo(width - 8, y);
+    context.stroke();
+  });
+  context.strokeStyle = context.fillStyle = "#174d69";
+  context.lineWidth = 2;
+  context.beginPath();
+  history.forEach((entry, index) => {
+    const x = 68 + (width - 76) * (range ? (timestamps[index] - timestamps[0]) / range : .5);
+    const y = 14 + (height - 36) * (max === min ? .5 : (max - entry[1]) / (max - min));
+    if (history.length === 1) context.arc(x, y, 3, 0, Math.PI * 2);
+    else if (index === 0) context.moveTo(x, y);
+    else context.lineTo(x, y);
+  });
+  if (history.length === 1) context.fill();
+  else context.stroke();
+}));
+</script>
+<script src="/overview.js" defer></script>
+</body>
+</html>
+
