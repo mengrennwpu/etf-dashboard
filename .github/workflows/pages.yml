@@ -33,6 +33,21 @@ jobs:
           restore-keys: etf-db-v1-
       - name: Test
         run: python -B -m unittest
+      - name: Restore verified public backfill
+        run: |
+          python - <<'PY'
+          from contextlib import closing
+          from pathlib import Path
+          from feeds import parse_csv
+          from tracker import connect, load, save
+
+          seed = Path("public_backfill.csv")
+          if seed.is_file():
+              with closing(connect()) as db:
+                  existing = load(db)
+                  rows = parse_csv(seed.read_bytes())
+                  save(db, [row for row in rows if row[1] not in existing.get(row[0], {})])
+          PY
       - name: Refresh public data
         run: python -B app.py --sync
       - name: Export static dashboard
